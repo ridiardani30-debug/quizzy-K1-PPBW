@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quizzy — Kuis Interaktif Pemrograman Dasar</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <!-- ================= TOP BAR ================= -->
+  <header id="topbar" class="topbar hidden">
+    <button id="brand-btn" class="brand" type="button">Quizzy</button>
+    <div class="topbar-right">
+      <span id="topbar-user" class="topbar-user"></span>
+      <button id="logout-btn" class="btn btn-ghost btn-sm" type="button">Keluar</button>
+    </div>
+  </header>
+
+  <main class="app">
+
+    <!-- ================= IDENTITAS PESERTA (TAUTAN UNDANGAN) ================= -->
+    <section id="view-student-login" class="view hidden">
+      <div class="card narrow">
+        <p class="eyebrow">Quizzy</p>
+        <h2>Mulai Kuis</h2>
+        <p class="muted small">Isi nama dan NIM, lalu mulai mengerjakan soal.</p>
+        <form id="student-login-form" class="form-top" novalidate>
+          <label class="field">
+            <span>Nama Lengkap</span>
+            <input id="student-name" type="text" maxlength="60" autocomplete="off">
+          </label>
+          <label class="field">
+            <span>NIM</span>
+            <input id="student-nim" type="text" inputmode="numeric" maxlength="20" autocomplete="off">
+          </label>
+          <p id="student-login-error" class="form-error"></p>
+          <button class="btn btn-primary btn-block" type="submit">Mulai</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- ================= HALAMAN AWAL GURU ================= -->
+    <section id="view-teacher-login" class="view hidden">
+      <div class="card narrow">
+        <p class="eyebrow">Quizzy · Pengelolaan Kuis</p>
+        <h2>Kelola Kuis</h2>
+        <p class="muted small">Masuk atau buat akun guru untuk membuat dan mengatur kuis.</p>
+        <div class="auth-tabs" role="tablist" aria-label="Akun guru">
+          <button class="auth-tab active" data-auth-tab="login" type="button" role="tab" aria-selected="true">Masuk</button>
+          <button class="auth-tab" data-auth-tab="register" type="button" role="tab" aria-selected="false">Daftar</button>
+        </div>
+        <form id="teacher-login-form" class="form-top auth-panel" data-auth-panel="login" novalidate>
+          <label class="field">
+            <span>Username</span>
+            <input id="teacher-login-username" type="text" maxlength="30" autocomplete="username">
+          </label>
+          <label class="field">
+            <span>Kata Sandi</span>
+            <input id="teacher-login-password" type="password" autocomplete="current-password">
+          </label>
+          <p id="teacher-login-error" class="form-error" aria-live="polite"></p>
+          <button class="btn btn-primary btn-block" type="submit">Masuk</button>
+        </form>
+        <form id="teacher-register-form" class="form-top auth-panel hidden" data-auth-panel="register" novalidate>
+          <label class="field">
+            <span>Username</span>
+            <input id="teacher-register-username" type="text" maxlength="30" autocomplete="username">
+          </label>
+          <label class="field">
+            <span>Kata Sandi</span>
+            <input id="teacher-register-password" type="password" autocomplete="new-password">
+          </label>
+          <p class="hint">Username 3–30 karakter (huruf, angka, titik, garis bawah, atau tanda hubung). Kata sandi minimal 6 karakter.</p>
+          <p id="teacher-register-error" class="form-error" aria-live="polite"></p>
+          <button class="btn btn-primary btn-block" type="submit">Daftar dan Masuk</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- ================= DASHBOARD SISWA ================= -->
+    <section id="view-student-dash" class="view hidden">
+      <div class="page-head">
+        <div>
+          <p class="eyebrow">Dashboard Siswa</p>
+          <h2 id="student-greeting"></h2>
+        </div>
+      </div>
+
+      <div class="card join-card">
+        <h3>Gabung Kuis</h3>
+        <p class="small">Masukkan 6 digit PIN dari gurumu.</p>
+        <form id="join-form" class="join-form" novalidate>
+          <input id="join-pin" class="pin-input" type="text" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="off" aria-label="PIN kuis">
+          <button class="btn btn-primary" type="submit">Gabung</button>
+        </form>
+      </div>
+
+      <h3 class="section-title">Kuis Tersedia</h3>
+      <div id="available-list" class="grid-list"></div>
+
+      <h3 class="section-title">Riwayat Kuis</h3>
+      <div id="history-list" class="stack-list"></div>
+    </section>
+
+    <!-- ================= PENGERJAAN KUIS ================= -->
+    <section id="view-quiz" class="view hidden">
+      <div class="quiz-layout">
+        <div class="card quiz-main">
+          <div class="quiz-top">
+            <div>
+              <p id="quiz-cat" class="eyebrow"></p>
+              <h2 id="quiz-title" class="quiz-title"></h2>
+            </div>
+            <div id="timer" class="timer">
+              <span id="timer-label" class="timer-label">Sisa waktu</span>
+              <span id="timer-value" class="timer-value">--:--</span>
+            </div>
+          </div>
+
+          <div class="progress"><div id="quiz-progress" class="progress-bar"></div></div>
+
+          <div class="q-meta">
+            <span id="q-number"></span>
+            <span id="q-type" class="tag"></span>
+            <span id="q-points" class="muted"></span>
+            <button id="flag-btn" class="btn btn-ghost btn-sm flag-btn" type="button">⚑ Tandai</button>
+          </div>
+
+          <h3 id="q-text" class="q-text"></h3>
+          <div id="q-answer"></div>
+          <div id="q-feedback" class="q-feedback"></div>
+
+          <div class="quiz-nav">
+            <button id="prev-btn" class="btn btn-ghost" type="button">← Sebelumnya</button>
+            <button id="next-btn" class="btn btn-primary" type="button">Berikutnya →</button>
+          </div>
+        </div>
+
+        <aside class="card quiz-side">
+          <h4>Navigasi Soal</h4>
+          <div id="q-grid" class="q-grid"></div>
+          <ul class="legend">
+            <li><span class="lg-answered"></span>Sudah dijawab</li>
+            <li><span class="lg-empty"></span>Belum dijawab</li>
+            <li><span class="lg-flag"></span>Ditandai untuk dicek ulang</li>
+          </ul>
+          <button id="submit-btn" class="btn btn-accent btn-block" type="button">Kumpulkan</button>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ================= HASIL SISWA ================= -->
+    <section id="view-result" class="view hidden">
+      <div id="result-content" class="card result-card"></div>
+      <div id="review-list" class="review-list hidden"></div>
+    </section>
+
+    <!-- ================= DASHBOARD GURU ================= -->
+    <section id="view-teacher-dash" class="view hidden">
+      <div class="page-head">
+        <div>
+          <p class="eyebrow">Dashboard Guru</p>
+          <h2>Ringkasan Kuis</h2>
+        </div>
+        <button id="new-quiz-btn" class="btn btn-primary" type="button">+ Buat Kuis</button>
+      </div>
+
+      <div id="teacher-stats" class="stats-grid"></div>
+
+      <h3 class="section-title">Daftar Kuis</h3>
+      <div id="teacher-quiz-list" class="stack-list"></div>
+    </section>
+
+    <!-- ================= PEMBUAT KUIS (QUIZ BUILDER) ================= -->
+    <section id="view-builder" class="view hidden">
+      <div class="page-head">
+        <div>
+          <button id="builder-back" class="link-back" type="button">← Dashboard</button>
+          <h2 id="builder-heading">Buat Kuis</h2>
+        </div>
+        <div class="head-actions">
+          <button id="import-btn" class="btn btn-ghost" type="button">Impor CSV/JSON</button>
+          <button id="save-quiz-btn" class="btn btn-primary" type="button">Simpan Kuis</button>
+        </div>
+      </div>
+
+      <div class="builder-layout">
+        <div class="builder-main">
+          <div class="card">
+            <h3>Info Kuis</h3>
+            <label class="field">
+              <span>Judul</span>
+              <input id="b-title" type="text" maxlength="80" placeholder="Contoh: Dasar CSS">
+            </label>
+            <label class="field">
+              <span>Deskripsi</span>
+              <textarea id="b-desc" rows="2" maxlength="300" placeholder="Jelaskan singkat isi kuis ini"></textarea>
+            </label>
+            <label class="field">
+              <span>Kategori</span>
+              <select id="b-category">
+                <option>HTML</option>
+                <option>CSS</option>
+                <option>JavaScript</option>
+                <option>Campuran</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="list-head">
+            <h3>Soal (<span id="b-count">0</span>)</h3>
+            <span id="b-total-points" class="muted small"></span>
+          </div>
+          <div id="b-questions" class="b-questions"></div>
+
+          <div class="add-row">
+            <button class="btn btn-ghost" data-add="mc" type="button">+ Pilihan Ganda</button>
+            <button class="btn btn-ghost" data-add="tf" type="button">+ Benar/Salah</button>
+            <button class="btn btn-ghost" data-add="short" type="button">+ Jawaban Singkat</button>
+          </div>
+        </div>
+
+        <aside class="card builder-side">
+          <h3>Pengaturan</h3>
+
+          <div class="setting-group">
+            <p class="setting-label">Waktu</p>
+            <select id="s-timeMode" aria-label="Mode waktu">
+              <option value="none">Tanpa batas waktu</option>
+              <option value="total">Batas waktu total</option>
+              <option value="perQuestion">Batas waktu per soal</option>
+            </select>
+            <label id="s-total-wrap" class="field">
+              <span>Total waktu (menit)</span>
+              <input id="s-totalMinutes" type="number" min="1" max="180">
+            </label>
+            <label id="s-per-wrap" class="field">
+              <span>Waktu per soal (detik)</span>
+              <input id="s-perQuestionSeconds" type="number" min="5" max="600">
+            </label>
+          </div>
+
+          <div class="setting-group">
+            <p class="setting-label">Rilis Nilai</p>
+            <label class="radio-row">
+              <input type="radio" name="s-release" value="instant">
+              <span><strong>Langsung tampil</strong><small>Nilai muncul setelah siswa selesai (soal singkat tetap menunggu dinilai).</small></span>
+            </label>
+            <label class="radio-row">
+              <input type="radio" name="s-release" value="manual">
+              <span><strong>Tahan nilai</strong><small>Nilai baru muncul setelah guru menekan "Rilis Nilai".</small></span>
+            </label>
+          </div>
+
+          <div class="setting-group">
+            <p class="setting-label">Lainnya</p>
+            <label class="check-row"><input id="s-instantFeedback" type="checkbox"><span>Umpan balik instan (benar/salah langsung)</span></label>
+            <label class="check-row"><input id="s-shuffleQuestions" type="checkbox"><span>Acak urutan soal</span></label>
+            <label class="check-row"><input id="s-allowRetry" type="checkbox"><span>Boleh mengerjakan ulang</span></label>
+            <label class="check-row"><input id="s-showInList" type="checkbox"><span>Tampilkan di dashboard siswa</span></label>
+          </div>
+
+          <p id="b-pin-info" class="pin-info"></p>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ================= HASIL & ANALITIK ================= -->
+    <section id="view-analytics" class="view hidden">
+      <div class="page-head">
+        <div>
+          <button id="analytics-back" class="link-back" type="button">← Dashboard</button>
+          <p class="eyebrow">Hasil &amp; Analitik</p>
+          <h2 id="an-title"></h2>
+        </div>
+        <div class="head-actions">
+          <button id="release-btn" class="btn btn-ghost" type="button"></button>
+          <button id="export-btn" class="btn btn-primary" type="button">Ekspor CSV</button>
+        </div>
+      </div>
+      <p id="an-release-status" class="release-status small muted"></p>
+
+      <div id="an-stats" class="stats-grid"></div>
+
+      <div class="card section-gap">
+        <h3>Daftar Peserta</h3>
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Nama</th><th>NIM</th><th>Skor</th><th>Nilai</th>
+                <th>Durasi</th><th>Selesai</th><th>Status</th><th></th>
+              </tr>
+            </thead>
+            <tbody id="an-table"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Analisis per Soal</h3>
+        <p class="small muted">Persentase siswa yang menjawab benar.</p>
+        <div id="an-questions"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ================= MODAL / DIALOG ================= -->
+  <div id="modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div id="modal-box" class="modal-box">
+      <h3 id="modal-title"></h3>
+      <div id="modal-body" class="modal-body"></div>
+      <p id="modal-error" class="form-error"></p>
+      <div class="modal-actions">
+        <button id="modal-cancel" class="btn btn-ghost" type="button">Batal</button>
+        <button id="modal-confirm" class="btn btn-primary" type="button">Ya</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= TOAST NOTIFICATION ================= -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <!-- Urutan penting: data → ui → siswa → guru → app -->
+  <script src="js/data.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/student.js"></script>
+  <script src="js/teacher.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
