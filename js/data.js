@@ -15,14 +15,6 @@ function clone(obj) {
   return JSON.parse(JSON.stringify(obj));
 }
 
-function generatePin(usedPins) {
-  let pin;
-  do {
-    pin = String(Math.floor(100000 + Math.random() * 900000));
-  } while (usedPins.includes(pin));
-  return pin;
-}
-
 function defaultSettings() {
   return {
     timeMode: "total",        // "none" | "total" | "perQuestion"
@@ -55,8 +47,6 @@ function seedData() {
     id: uid("quiz"),
     title: "Dasar Pemrograman Web",
     description: "Uji pemahaman dasar HTML, CSS, dan JavaScript: tag, selector, variabel, hingga event listener.",
-    category: "Campuran",
-    pin: "123456",
     active: true,
     resultsReleased: false,
     createdAt: now,
@@ -111,8 +101,6 @@ function seedData() {
     id: uid("quiz"),
     title: "Kilat JavaScript",
     description: "5 soal cepat: 20 detik per soal dengan umpan balik langsung.",
-    category: "JavaScript",
-    pin: "654321",
     active: true,
     resultsReleased: false,
     createdAt: now - 1000,
@@ -177,10 +165,6 @@ const Store = {
     data.attempts = data.attempts.filter((a) => a.quizId !== id);
     this.write(data);
   },
-  newPin() {
-    return generatePin(this.quizzes().map((q) => q.pin));
-  },
-
   // Hasil pengerjaan
   attempts() {
     return this.read().attempts;

@@ -101,8 +101,6 @@ function bindTeacherEvents() {
   // Builder: info kuis
   $("#b-title").addEventListener("input", (e) => (draft.title = e.target.value));
   $("#b-desc").addEventListener("input", (e) => (draft.description = e.target.value));
-  $("#b-category").addEventListener("change", (e) => (draft.category = e.target.value));
-
   // Builder: pengaturan
   $("#s-timeMode").addEventListener("change", (e) => {
     draft.settings.timeMode = e.target.value;
@@ -228,12 +226,10 @@ function renderTeacherDash() {
             <div>
               <div class="t-quiz-title">
                 <h4>${esc(q.title)}</h4>
-                <span class="tag">${esc(q.category)}</span>
                 ${qPending ? `<span class="tag tag-warn">${qPending} perlu dinilai</span>` : ""}
               </div>
               <p class="small muted">${q.questions.length} soal · ${timeLabel(q.settings)} · ${qAttempts.length} pengerjaan</p>
             </div>
-            <div class="pin-box"><span class="small muted">PIN</span><strong>${esc(q.pin)}</strong></div>
             <label class="switch">
               <input type="checkbox" data-toggle="${q.id}" ${q.active ? "checked" : ""}>
               <span class="switch-track"></span>
@@ -256,7 +252,7 @@ async function copyJoinLink(id) {
     toast("Publikasikan kuis terlebih dahulu sebelum membagikan link.", "error");
     return;
   }
-  const link = `${location.href.split(/[?#]/)[0]}?pin=${quiz.pin}`;
+  const link = `${location.href.split(/[?#]/)[0]}?quiz=${encodeURIComponent(quiz.id)}`;
   try {
     await navigator.clipboard.writeText(link);
     toast("Link undangan disalin!", "success");
@@ -297,8 +293,6 @@ function openBuilder(quizId) {
       id: uid("quiz"),
       title: "",
       description: "",
-      category: "Campuran",
-      pin: Store.newPin(),
       active: false,
       resultsReleased: false,
       createdAt: Date.now(),
@@ -310,8 +304,6 @@ function openBuilder(quizId) {
 
   $("#b-title").value = draft.title;
   $("#b-desc").value = draft.description;
-  $("#b-category").value = draft.category;
-
   const s = draft.settings;
   $("#s-timeMode").value = s.timeMode;
   $("#s-totalMinutes").value = s.totalMinutes;
@@ -322,8 +314,9 @@ function openBuilder(quizId) {
   });
 
   const attemptCount = quizId ? Store.attemptsByQuiz(quizId).length : 0;
-  $("#b-pin-info").innerHTML = `PIN kuis: <strong>${draft.pin}</strong>` +
-    (attemptCount ? `<br><span class="muted">Sudah ada ${attemptCount} pengerjaan. Mengubah soal tidak memengaruhi nilai yang sudah ada.</span>` : "");
+  $("#b-edit-notice").textContent = attemptCount
+    ? `Sudah ada ${attemptCount} pengerjaan. Mengubah soal tidak memengaruhi nilai yang sudah ada.`
+    : "";
 
   syncTimeFields();
   renderBuilderQuestions();
@@ -540,7 +533,7 @@ function saveDraft() {
   });
 
   Store.saveQuiz(clone(draft));
-  toast(`Kuis berhasil disimpan! PIN: ${draft.pin}`, "success");
+  toast("Kuis berhasil disimpan!", "success");
   draft = null;
   renderTeacherDash();
   showView("view-teacher-dash");

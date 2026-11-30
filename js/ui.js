@@ -3,7 +3,7 @@
 // ===================================================
 
 let currentView = "";
-let pendingPin = null;
+let pendingQuizId = null;
 let modalResolver = null;
 
 const TYPE_LABEL = {
@@ -70,7 +70,7 @@ function formatDate(timestamp) {
 }
 
 function resultMessage(percent) {
-  if (percent === 100) return "Sempurna! Kamu sudah menguasai dasar pemrograman web.";
+  if (percent === 100) return "Sempurna! Kamu menguasai semua materi kuis ini.";
   if (percent >= 80) return "Hebat! Pemahamanmu sudah sangat baik.";
   if (percent >= 60) return "Cukup bagus, tapi masih ada yang perlu dipelajari lagi.";
   return "Jangan menyerah! Pelajari lagi materinya lalu coba kembali.";

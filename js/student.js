@@ -42,16 +42,6 @@ function bindStudentEvents() {
     afterStudentLogin();
   });
 
-  // PIN hanya boleh angka
-  $("#join-pin").addEventListener("input", (e) => {
-    e.target.value = e.target.value.replace(/\D/g, "");
-  });
-
-  $("#join-form").addEventListener("submit", (e) => {
-    e.preventDefault();
-    joinQuiz($("#join-pin").value);
-  });
-
   $("#available-list").addEventListener("click", (e) => {
     const btn = e.target.closest("[data-join]");
     if (btn) joinQuiz(btn.dataset.join);
@@ -82,9 +72,9 @@ function bindStudentEvents() {
       btn.textContent = list.classList.contains("hidden") ? "Review Jawaban" : "Sembunyikan Review";
       if (!list.classList.contains("hidden")) list.scrollIntoView({ behavior: "smooth", block: "start" });
     }
-    if (btn.id === "retry-btn") joinQuiz(btn.dataset.pin);
+    if (btn.id === "retry-btn") joinQuiz(btn.dataset.quizId);
     if (btn.id === "home-btn") {
-      pendingPin = btn.dataset.pin;
+      pendingQuizId = btn.dataset.quizId || null;
       const currentStudent = student || { name: "", nim: "" };
       $("#student-name").value = currentStudent.name;
       $("#student-nim").value = currentStudent.nim;
@@ -93,11 +83,11 @@ function bindStudentEvents() {
   });
 }
 
-function afterStudentLogin() {
-  if (pendingPin !== null) {
-    const pin = pendingPin;
-    if (joinQuiz(pin)) {
-      pendingPin = null;
+async function afterStudentLogin() {
+  if (pendingQuizId !== null) {
+    const quizId = pendingQuizId;
+    if (await joinQuiz(quizId)) {
+      pendingQuizId = null;
       history.replaceState(null, "", location.pathname);
     }
     return;
@@ -128,7 +118,6 @@ function renderStudentDash() {
         const locked = done > 0 && !q.settings.allowRetry;
         return `
           <article class="quiz-card">
-            <span class="tag">${esc(q.category)}</span>
             <h4>${esc(q.title)}</h4>
             <p class="desc">${esc(q.description)}</p>
             <div class="meta-row">
@@ -136,12 +125,12 @@ function renderStudentDash() {
               <span>${timeLabel(q.settings)}</span>
               ${done ? `<span>Dikerjakan ${done}x</span>` : ""}
             </div>
-            <button class="btn btn-primary btn-sm" data-join="${esc(q.pin)}" ${locked ? "disabled" : ""} type="button">
+            <button class="btn btn-primary btn-sm" data-join="${esc(q.id)}" ${locked ? "disabled" : ""} type="button">
               ${locked ? "Sudah dikerjakan" : done ? "Kerjakan Lagi" : "Kerjakan"}
             </button>
           </article>`;
       }).join("")
-    : `<div class="empty">Belum ada kuis yang ditampilkan. Gunakan PIN dari gurumu.</div>`;
+    : `<div class="empty">Belum ada kuis yang tersedia untuk dikerjakan.</div>`;
 
   const history = [...myAttempts].sort((a, b) => b.finishedAt - a.finishedAt);
   $("#history-list").innerHTML = history.length
@@ -164,16 +153,11 @@ function renderStudentDash() {
 }
 
 // ===== Bergabung ke kuis =====
-function joinQuiz(pin) {
-  pin = String(pin).trim();
-  if (!/^\d{6}$/.test(pin)) {
-    toast("PIN harus 6 digit angka.", "error");
-    return false;
-  }
-
-  const quiz = Store.getQuizByPin(pin);
+async function joinQuiz(quizId) {
+  quizId = String(quizId).trim();
+  const quiz = Store.getQuiz(quizId) || Store.getQuizByPin(quizId);
   if (!quiz) {
-    toast("Kuis dengan PIN tersebut tidak ditemukan.", "error");
+    toast("Kuis tidak ditemukan. Periksa kembali tautan yang diberikan.", "error");
     return false;
   }
   if (!quiz.active) {
@@ -189,6 +173,25 @@ function joinQuiz(pin) {
     toast("Kamu sudah mengerjakan kuis ini dan tidak bisa mengulang.", "error");
     return false;
   }
+
+  const typeCounts = quiz.questions.reduce((counts, question) => {
+    counts[TYPE_LABEL[question.type]] = (counts[TYPE_LABEL[question.type]] || 0) + 1;
+    return counts;
+  }, {});
+  const typeSummary = Object.entries(typeCounts)
+    .map(([type, count]) => `${esc(type)} (${count})`)
+    .join(", ");
+  const confirmed = await openModal({
+    title: "Konfirmasi sebelum mulai",
+    html: `
+      <p>Kuis <strong>${esc(quiz.title)}</strong> berisi <strong>${quiz.questions.length} soal</strong>.</p>
+      <p class="small"><strong>Tipe soal:</strong> ${typeSummary}</p>
+      <p class="small"><strong>Waktu pengerjaan:</strong> ${esc(timeLabel(quiz.settings))}</p>
+      <p class="small muted">Pastikan kamu siap sebelum mulai. Waktu akan berjalan setelah konfirmasi.</p>`,
+    confirmText: "Mulai mengerjakan",
+    cancelText: "Kembali"
+  });
+  if (!confirmed) return false;
 
   startRun(quiz);
   return true;
@@ -254,7 +257,6 @@ function renderQuestion() {
   const locked = !!run.locked[q.id];
   const value = run.answers[q.id];
 
-  $("#quiz-cat").textContent = run.quiz.category;
   $("#quiz-title").textContent = run.quiz.title;
   $("#q-number").textContent = `Soal ${run.current + 1} dari ${total}`;
   $("#q-type").textContent = TYPE_LABEL[q.type];
@@ -529,8 +531,8 @@ function renderResult(attemptId) {
     <p class="small muted">${esc(a.studentName)} · ${esc(a.nim)} · ${formatDate(a.finishedAt)}</p>
     <div class="result-actions">
       ${released ? `<button id="review-btn" class="btn btn-ghost" type="button">Review Jawaban</button>` : ""}
-      ${canRetry ? `<button id="retry-btn" class="btn btn-ghost" data-pin="${esc(quiz.pin)}" type="button">Coba Lagi</button>` : ""}
-      <button id="home-btn" class="btn btn-primary" data-pin="${esc(quiz ? quiz.pin : "")}" type="button">Kembali ke Halaman Kuis</button>
+      ${canRetry ? `<button id="retry-btn" class="btn btn-ghost" data-quiz-id="${esc(quiz.id)}" type="button">Coba Lagi</button>` : ""}
+      <button id="home-btn" class="btn btn-primary" data-quiz-id="${esc(quiz ? quiz.id : "")}" type="button">Kembali ke Halaman Kuis</button>
     </div>`;
 
   $("#result-content").innerHTML = html;

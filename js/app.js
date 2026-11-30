@@ -32,8 +32,8 @@ function goHomeForCurrentRole() {
   } else if (student) {
     const quiz = run && run.quiz;
     const resultButton = $("#home-btn");
-    if (quiz) pendingPin = quiz.pin;
-    else if (resultButton) pendingPin = resultButton.dataset.pin;
+    if (quiz) pendingQuizId = quiz.id;
+    else if (resultButton) pendingQuizId = resultButton.dataset.quizId || null;
     $("#student-name").value = student.name;
     $("#student-nim").value = student.nim;
     showView("view-student-login");
@@ -90,16 +90,19 @@ function init() {
   Store.read(); // memastikan data contoh tersedia
   loadStudentSession();
 
-  // Link undangan: index.html?pin=123456
-  const pin = new URLSearchParams(location.search).get("pin");
-  if (pin !== null) {
-    pendingPin = pin;
+  // Tautan kuis baru memakai ID; tautan PIN lama tetap didukung.
+  const params = new URLSearchParams(location.search);
+  const quizId = params.get("quiz");
+  const legacyPin = params.get("pin");
+  if (quizId !== null || legacyPin !== null) {
+    pendingQuizId = quizId || legacyPin;
     if (student) {
       $("#student-name").value = student.name;
       $("#student-nim").value = student.nim;
     }
     showView("view-student-login");
-    if (!/^\d{6}$/.test(pin)) toast("Tautan kuis tidak valid.", "error");
+    if (quizId !== null && !Store.getQuiz(quizId)) toast("Tautan kuis tidak valid.", "error");
+    if (legacyPin !== null && !/^\d{6}$/.test(legacyPin)) toast("Tautan kuis tidak valid.", "error");
     return;
   }
 
